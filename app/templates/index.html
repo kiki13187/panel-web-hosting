@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bot Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9498719680598128"
+     crossorigin="anonymous"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+
+    /* Base */
+    body { background: #0a0a1a; }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99,102,241,0.12), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 100%, rgba(168,85,247,0.08), transparent),
+        radial-gradient(ellipse 50% 50% at 0% 50%, rgba(59,130,246,0.06), transparent);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Floating Orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.35;
+      animation: orbFloat 20s ease-in-out infinite;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .orb-1 { width: 400px; height: 400px; background: rgba(99,102,241,0.3); top: -100px; left: -100px; animation-delay: 0s; }
+    .orb-2 { width: 300px; height: 300px; background: rgba(168,85,247,0.25); bottom: -50px; right: -50px; animation-delay: -7s; }
+    .orb-3 { width: 250px; height: 250px; background: rgba(236,72,153,0.2); top: 50%; left: 60%; animation-delay: -14s; }
+    @keyframes orbFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(30px, -30px) scale(1.05); }
+      66% { transform: translate(-20px, 20px) scale(0.95); }
+    }
+
+    /* Glassmorphism */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.02), 0 16px 48px rgba(0,0,0,0.4);
+    }
+    .glass-card-hover {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-card-hover:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255,255,255,0.1);
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.05), 0 24px 60px rgba(0,0,0,0.5), 0 0 40px rgba(99,102,241,0.05);
+    }
+
+    /* Status Colors */
+    .status-online { color: #10b981; }
+    .status-stopped { color: #ef4444; }
+    .status-launching { color: #f59e0b; }
+
+    /* Gradient */
+    .gradient-bg { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%); }
+    .gradient-text {
+      background: linear-gradient(135deg, #818cf8, #a78bfa, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Animations */
+    .fade-in { animation: fadeIn 300ms ease-out; }
+    .fade-in-up { animation: fadeInUp 0.5s ease-out; }
+    .fade-in-up-delay { animation: fadeInUp 0.5s ease-out 80ms backwards; }
+    .fade-in-up-delay-2 { animation: fadeInUp 0.5s ease-out 160ms backwards; }
+    .fade-in-up-delay-3 { animation: fadeInUp 0.5s ease-out 240ms backwards; }
+    .pop-in { animation: popIn 400ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .bounce-in { animation: bounceIn 500ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+    @keyframes bounceIn { 0% { opacity: 0; transform: scale(0.9); } 100% { opacity: 1; transform: scale(1); } }
+
+    /* Section Transitions */
+    .section { transition: opacity 300ms ease, transform 300ms ease; }
+    .section.hidden { opacity: 0; transform: translateY(10px); pointer-events: none; position: absolute; }
+    .section:not(.hidden) { opacity: 1; transform: translateY(0); }
+
+    /* Button */
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6, #a855f7);
+      background-size: 200% 200%;
+      animation: gradientShift 3s ease infinite;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    @keyframes gradientShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+      transform: translateX(-100%);
+      transition: transform 0.6s ease;
+    }
+    .btn-primary:hover::before { transform: translateX(100%); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(99,102,241,0.35); }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* Stagger */
+    .stagger-item { opacity: 0; animation: staggerIn 400ms ease-out forwards; }
+    @keyframes staggerIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Console */
+    .console-line { padding: 2px 0; animation: consoleLineIn 200ms ease-out; }
+    @keyframes consoleLineIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+    .console-line.err { color: #ef4444; }
+    .console-line.ok { color: #10b981; }
+    .console-line.info { color: #60a5fa; }
+    .console-line.warn { color: #f59e0b; }
+
+    /* Console Filters */
+    .console-filter { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: rgba(255,255,255,0.5); }
+    .console-filter:hover { background: rgba(255,255,255,0.08); color: white; }
+    .console-filter.active { background: rgba(99,102,241,0.25); border-color: rgba(99,102,241,0.4); color: white; }
+    .console-filter[data-filter="info"].active { background: rgba(16,185,129,0.25); border-color: rgba(16,185,129,0.4); }
+    .console-filter[data-filter="error"].active { background: rgba(239,68,68,0.25); border-color: rgba(239,68,68,0.4); }
+    .console-filter[data-filter="warn"].active { background: rgba(245,158,11,0.25); border-color: rgba(245,158,11,0.4); }
+
+    /* Mobile Menu */
+    .mobile-menu { transform: translateX(-100%); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+    .mobile-menu.open { transform: translateX(0); }
+    .mobile-overlay { opacity: 0; visibility: hidden; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+    .mobile-overlay.open { opacity: 1; visibility: visible; }
+
+    /* Spinner */
+    .spinner { animation: spin 1s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    /* Pulse */
+    .pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    /* Glow */
+    .glow { animation: glow 2s ease-in-out infinite alternate; }
+    @keyframes glow {
+      from { box-shadow: 0 0 10px rgba(99,102,241,0.3); }
+      to { box-shadow: 0 0 25px rgba(99,102,241,0.5), 0 0 40px rgba(99,102,241,0.2); }
+    }
+
+    /* Toast */
+    .toast-container { position: fixed; top: 20px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; }
+    .toast {
+      background: rgba(15,15,30,0.95);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 14px 18px;
+      min-width: 280px;
+      max-width: 380px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+      animation: toastIn 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .toast.toast-out { animation: toastOut 300ms ease-in forwards; }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(80px) scale(0.9); } to { opacity: 1; transform: translateX(0) scale(1); } }
+    @keyframes toastOut { from { opacity: 1; transform: translateX(0) scale(1); } to { opacity: 0; transform: translateX(80px) scale(0.9); } }
+    .toast-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .toast-icon.info { background: rgba(59,130,246,0.15); }
+    .toast-icon.success { background: rgba(16,185,129,0.15); }
+    .toast-icon.error { background: rgba(239,68,68,0.15); }
+    .toast-icon.loading { background: rgba(99,102,241,0.15); }
+    .toast-icon i { font-size: 16px; }
+    .toast-icon.info i { color: #3b82f6; }
+    .toast-icon.success i { color: #10b981; }
+    .toast-icon.error i { color: #ef4444; }
+    .toast-icon.loading i { color: #6366f1; }
+    .toast-content { flex: 1; }
+    .toast-title { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+    .toast-message { font-size: 12px; color: rgba(255,255,255,0.6); }
+    .toast-close { background: none; border: none; color: rgba(255,255,255,0.4); cursor: pointer; padding: 4px; border-radius: 6px; transition: all 0.2s; }
+    .toast-close:hover { background: rgba(255,255,255,0.08); color: white; }
+
+    /* Nav link active */
+    .nav-link { position: relative; transition: all 0.2s ease; }
+    .nav-link:hover { background: rgba(255,255,255,0.06); }
+    .nav-link.active { background: rgba(99,102,241,0.15); color: #a5b4fc; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+    /* Input styling */
+    .input-field {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .input-field:focus {
+      background: rgba(255,255,255,0.07);
+      border-color: rgba(139,92,246,0.5);
+      box-shadow: 0 0 0 3px rgba(139,92,246,0.1);
+      outline: none;
+    }
+  </style>
+</head>
+<body class="text-white min-h-screen relative">
+  <!-- Background Orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Navigation -->
+  <nav class="sticky top-0 z-50 border-b border-white/5" style="background: rgba(10,10,26,0.8); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);">
+    <div class="container mx-auto px-4 md:px-6">
+      <div class="flex justify-between items-center h-16">
+        <!-- Logo -->
+        <div class="flex items-center gap-3">
+          {% if org_logo_url %}
+          <img src="{{ org_logo_url }}" alt="logo" class="w-8 h-8 rounded-lg object-contain bg-white/5 p-1.5" />
+          {% else %}
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+            <i class="fas fa-robot text-sm"></i>
+          </div>
+          {% endif %}
+          <span class="font-bold text-lg gradient-text" id="orgName">{{ org_name or 'Bot Panel' }}</span>
+        </div>
+
+        <!-- Desktop Nav -->
+        <div class="hidden md:flex items-center gap-1 text-sm">
+          <a href="#" class="nav-link px-3 py-2 rounded-lg flex items-center gap-2" onclick="showSection('dashboard')" id="nav-dashboard">
+            <i class="fas fa-chart-line text-xs"></i><span>Dashboard</span>
+          </a>
+          <a href="#" class="nav-link px-3 py-2 rounded-lg flex items-center gap-2" onclick="showSection('bots')" id="nav-bots">
+            <i class="fas fa-robot text-xs"></i><span>Mes Bots</span>
+          </a>
+          <a href="#" class="nav-link px-3 py-2 rounded-lg flex items-center gap-2" onclick="showSection('create')" id="nav-create">
+            <i class="fas fa-plus text-xs"></i><span>Créer</span>
+          </a>
+          {% if role == 'admin' %}
+          <a href="#" class="nav-link px-3 py-2 rounded-lg flex items-center gap-2" onclick="showSection('clients')" id="nav-clients">
+            <i class="fas fa-users text-xs"></i><span>Clients</span>
+          </a>
+          <a href="#" class="nav-link px-3 py-2 rounded-lg flex items-center gap-2" onclick="showSection('settings')" id="nav-settings">
+            <i class="fas fa-cog text-xs"></i><span>Paramètres</span>
+          </a>
+          {% endif %}
+          <a href="#" class="nav-link px-3 py-2 rounded-lg flex items-center gap-2" onclick="showSection('logs')" id="nav-logs">
+            <i class="fas fa-history text-xs"></i><span>Logs</span>
+          </a>
+
+          <div class="w-px h-5 bg-white/10 mx-2"></div>
+
+          <!-- User -->
+          <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 text-white/50 text-xs">
+              <div class="w-6 h-6 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-300 text-[10px] font-bold">{{ username[0] }}</div>
+              <span>{{ username }}{% if role %} <span class="text-white/30">({{ role }})</span>{% endif %}</span>
+            </div>
+            <a href="https://discord.gg/gJwuAS4zch" target="_blank" rel="noopener noreferrer" class="text-white/30 hover:text-[#5865F2] transition" title="Discord">
+              <i class="fab fa-discord"></i>
+            </a>
+            <form method="post" action="/logout" class="inline">
+              <button class="text-white/40 hover:text-white transition px-2 py-1 rounded-lg hover:bg-white/5 text-xs" type="submit">
+                <i class="fas fa-sign-out-alt"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Mobile Menu Button -->
+        <button class="md:hidden text-white/60 hover:text-white p-2 rounded-lg hover:bg-white/5 transition" onclick="toggleMobileMenu()">
+          <i class="fas fa-bars"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile Menu Overlay -->
+  <div class="mobile-overlay fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden" onclick="toggleMobileMenu()"></div>
+
+  <!-- Mobile Menu -->
+  <div class="mobile-menu fixed top-0 left-0 h-full w-72 z-50 md:hidden border-r border-white/5" style="background: rgba(10,10,26,0.98); backdrop-filter: blur(30px);">
+    <div class="p-5">
+      <div class="flex justify-between items-center mb-6">
+        <span class="font-bold gradient-text">Menu</span>
+        <button class="text-white/40 hover:text-white p-1.5 rounded-lg hover:bg-white/5 transition" onclick="toggleMobileMenu()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="space-y-1">
+        <a href="#" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('dashboard'); toggleMobileMenu();">
+          <i class="fas fa-chart-line w-4 text-center text-white/40"></i>Dashboard
+        </a>
+        <a href="#" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('bots'); toggleMobileMenu();">
+          <i class="fas fa-robot w-4 text-center text-white/40"></i>Mes Bots
+        </a>
+        <a href="#" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('create'); toggleMobileMenu();">
+          <i class="fas fa-plus w-4 text-center text-white/40"></i>Créer
+        </a>
+        {% if role == 'admin' %}
+        <a href="#" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('clients'); toggleMobileMenu();">
+          <i class="fas fa-users w-4 text-center text-white/40"></i>Clients
+        </a>
+        <a href="#" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('settings'); toggleMobileMenu();">
+          <i class="fas fa-cog w-4 text-center text-white/40"></i>Paramètres
+        </a>
+        {% endif %}
+        <a href="#" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('logs'); toggleMobileMenu();">
+          <i class="fas fa-history w-4 text-center text-white/40"></i>Logs
+        </a>
+        <a href="https://discord.gg/gJwuAS4zch" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-[#5865F2]/70 hover:text-[#5865F2] hover:bg-[#5865F2]/5 transition">
+          <i class="fab fa-discord w-4 text-center"></i>Discord
+        </a>
+      </div>
+      <div class="mt-6 pt-5 border-t border-white/5">
+        <div class="flex items-center gap-2 text-white/40 text-xs mb-4">
+          <div class="w-6 h-6 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-300 text-[10px] font-bold">{{ username[0] }}</div>
+          {{ username }}{% if role %} <span class="text-white/25">({{ role }})</span>{% endif %}
+        </div>
+        <form method="post" action="/logout">
+          <button class="w-full text-white/40 hover:text-white hover:bg-white/5 transition px-3 py-2.5 rounded-lg text-sm flex items-center gap-3" type="submit">
+            <i class="fas fa-sign-out-alt w-4 text-center"></i>Quitter
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="container mx-auto px-4 md:px-6 py-8 relative z-10">
+    <div id="dashboard" class="section">
+      <!-- Stats Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">
+        <div class="glass-card glass-card-hover rounded-xl p-5 fade-in-up">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-white/40 text-xs font-medium uppercase tracking-wider">Bots Actifs</p>
+              <p class="text-2xl md:text-3xl font-bold mt-1" id="stats-active">0</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+              <i class="fas fa-play text-emerald-400 text-sm"></i>
+            </div>
+          </div>
+        </div>
+        <div class="glass-card glass-card-hover rounded-xl p-5 fade-in-up-delay">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-white/40 text-xs font-medium uppercase tracking-wider">Bots Arrêtés</p>
+              <p class="text-2xl md:text-3xl font-bold mt-1" id="stats-stopped">0</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center">
+              <i class="fas fa-stop text-red-400 text-sm"></i>
+            </div>
+          </div>
+        </div>
+        <div class="glass-card glass-card-hover rounded-xl p-5 fade-in-up-delay-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-white/40 text-xs font-medium uppercase tracking-wider">CPU Global</p>
+              <p class="text-2xl md:text-3xl font-bold mt-1" id="stats-cpu">0%</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+              <i class="fas fa-microchip text-blue-400 text-sm"></i>
+            </div>
+          </div>
+        </div>
+        <div class="glass-card glass-card-hover rounded-xl p-5 fade-in-up-delay-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-white/40 text-xs font-medium uppercase tracking-wider">RAM Global</p>
+              <p class="text-2xl md:text-3xl font-bold mt-1" id="stats-ram">0MB</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
+              <i class="fas fa-memory text-purple-400 text-sm"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
+        <div class="glass-card rounded-xl p-5 fade-in-up">
+          <h3 class="text-sm font-semibold text-white/60 mb-4 uppercase tracking-wider">Utilisation CPU</h3>
+          <canvas id="cpuChart" height="200"></canvas>
+        </div>
+        <div class="glass-card rounded-xl p-5 fade-in-up-delay">
+          <h3 class="text-sm font-semibold text-white/60 mb-4 uppercase tracking-wider">Utilisation RAM</h3>
+          <canvas id="ramChart" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div id="bots" class="section hidden">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+        <h2 class="text-xl font-bold">Mes Bots</h2>
+        <button onclick="showSection('create')" class="btn-primary px-5 py-2.5 rounded-xl text-sm font-semibold w-full md:w-auto">
+          <i class="fas fa-plus mr-2"></i>Nouveau Bot
+        </button>
+      </div>
+      <div id="bots-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4"></div>
+    </div>
+
+    <!-- Bot Detail Modal -->
+    <div id="botModal" class="hidden fixed inset-0 z-50">
+      <div class="absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity duration-300" onclick="closeBotModal()"></div>
+      <div class="absolute inset-0 flex items-center justify-center p-2 md:p-4">
+        <div class="w-full max-w-5xl glass-card rounded-2xl overflow-hidden bounce-in max-h-[90vh] flex flex-col">
+          <div class="flex items-center justify-between px-5 py-4 border-b border-white/5">
+            <div>
+              <div class="text-lg font-bold" id="botModalTitle">Bot</div>
+              <div class="text-white/40 text-xs mt-0.5" id="botModalSub">—</div>
+            </div>
+            <button class="text-white/40 hover:text-white hover:bg-white/5 transition p-2 rounded-lg" onclick="closeBotModal()">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+
+          <div class="flex flex-col md:flex-row gap-0 flex-1 overflow-hidden">
+            <div class="w-full md:w-52 border-b md:border-b-0 md:border-r border-white/5 p-4 space-y-1.5 flex-shrink-0">
+              <div class="grid grid-cols-5 md:grid-cols-1 gap-1.5 mb-4">
+                <button class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 transition px-3 py-2 rounded-lg text-xs" onclick="controlBot(currentBotId, 'start')"><i class="fas fa-play"></i></button>
+                <button class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 transition px-3 py-2 rounded-lg text-xs" onclick="controlBot(currentBotId, 'restart')"><i class="fas fa-sync-alt"></i></button>
+                <button class="bg-red-500/15 hover:bg-red-500/25 text-red-400 transition px-3 py-2 rounded-lg text-xs" onclick="controlBot(currentBotId, 'stop')"><i class="fas fa-stop"></i></button>
+                <button class="bg-white/5 hover:bg-white/10 text-white/60 transition px-3 py-2 rounded-lg text-xs col-span-2 md:col-span-1" onclick="refreshBotModal()">
+                  <i class="fas fa-rotate mr-1"></i><span class="hidden md:inline">Rafraîchir</span>
+                </button>
+              </div>
+              <button class="w-full text-left px-3 py-2 rounded-lg hover:bg-white/5 text-sm text-white/60 hover:text-white transition" onclick="showBotTab('console')">
+                <i class="fas fa-terminal mr-2 w-4 text-center"></i>Console
+              </button>
+              <button class="w-full text-left px-3 py-2 rounded-lg hover:bg-white/5 text-sm text-white/60 hover:text-white transition" onclick="showBotTab('files')">
+                <i class="fas fa-folder-open mr-2 w-4 text-center"></i>Fichiers
+              </button>
+              <button class="w-full text-left px-3 py-2 rounded-lg hover:bg-white/5 text-sm text-white/60 hover:text-white transition" onclick="showBotTab('env')">
+                <i class="fas fa-rectangle-list mr-2 w-4 text-center"></i>Variables
+              </button>
+              {% if role == 'admin' %}
+              <button class="w-full text-left px-3 py-2 rounded-lg hover:bg-white/5 text-sm text-white/60 hover:text-white transition" onclick="showBotTab('ai')">
+                <i class="fas fa-wand-magic-sparkles mr-2 w-4 text-center"></i>AI
+              </button>
+              {% endif %}
+              <button class="w-full text-left px-3 py-2 rounded-lg hover:bg-white/5 text-sm text-white/60 hover:text-white transition" onclick="showBotTab('settings')">
+                <i class="fas fa-cog mr-2 w-4 text-center"></i>Paramètres
+              </button>
+            </div>
+
+            <div class="flex-1 p-4 md:p-5 overflow-auto">
+              <!-- Console Tab -->
+              <div id="botTabConsole" class="botTab">
+                <div class="flex flex-col gap-3">
+                  <!-- Console Header -->
+                  <div class="flex items-center justify-between">
+                    <div class="text-sm font-semibold text-white/70">Console</div>
+                    <div class="flex items-center gap-2">
+                      <label class="text-xs text-white/40 flex items-center gap-1.5">
+                        <input id="consoleAutoscroll" type="checkbox" class="accent-indigo-500" checked />
+                        Auto-scroll
+                      </label>
+                      <button class="bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition px-2.5 py-1.5 rounded-lg text-xs" onclick="clearConsole()">
+                        <i class="fas fa-eraser mr-1"></i>Vider
+                      </button>
+                      <button class="bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition px-2.5 py-1.5 rounded-lg text-xs" onclick="exportConsole()">
+                        <i class="fas fa-download mr-1"></i>Export
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <!-- Console Stats -->
+                  <div class="flex items-center gap-3 text-xs">
+                    <div class="flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                      <span class="text-white/40">Info: <span id="consoleStatsInfo" class="text-white/70 font-medium">0</span></span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
+                      <span class="text-white/40">Error: <span id="consoleStatsError" class="text-white/70 font-medium">0</span></span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                      <span class="text-white/40">Warning: <span id="consoleStatsWarn" class="text-white/70 font-medium">0</span></span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                      <span class="text-white/40">Total: <span id="consoleStatsTotal" class="text-white/70 font-medium">0</span></span>
+                    </div>
+                  </div>
+                  
+                  <!-- Console Filters -->
+                  <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex-1 min-w-[180px]">
+                      <input type="text" id="consoleSearch" placeholder="Rechercher dans les logs..." 
+                        class="w-full input-field rounded-lg px-3 py-2 text-xs text-white placeholder-white/25"
+                        oninput="filterConsole()">
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <button class="console-filter active px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all" data-filter="all" onclick="setConsoleFilter('all')">
+                        Tous
+                      </button>
+                      <button class="console-filter px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all" data-filter="info" onclick="setConsoleFilter('info')">
+                        Info
+                      </button>
+                      <button class="console-filter px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all" data-filter="error" onclick="setConsoleFilter('error')">
+                        Error
+                      </button>
+                      <button class="console-filter px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all" data-filter="warn" onclick="setConsoleFilter('warn')">
+                        Warning
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <!-- Console Output -->
+                  <pre id="consoleOutput" style="height:380px" class="bg-black/30 rounded-lg p-4 overflow-auto text-xs leading-5 whitespace-pre-wrap font-mono border border-white/5"></pre>
+                </div>
+              </div>
+
+              <!-- Files Tab -->
+              <div id="botTabFiles" class="botTab hidden">
+                <div class="flex flex-col gap-3">
+                  <!-- Files Header -->
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <div class="text-sm font-semibold text-white/70">Fichiers</div>
+                      <div class="text-white/30 text-xs" id="filesPath">/</div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <div class="relative">
+                        <input type="text" id="fileSearch" placeholder="Rechercher..." 
+                          class="input-field rounded-lg px-3 py-1.5 text-xs w-40 text-white placeholder-white/25"
+                          oninput="filterFiles()">
+                        <i class="fas fa-search absolute right-2.5 top-1/2 -translate-y-1/2 text-white/20 text-[10px]"></i>
+                      </div>
+                      <input id="uploadFile" type="file" class="text-xs hidden" />
+                      <button class="bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition px-2.5 py-1.5 rounded-lg text-xs" onclick="document.getElementById('uploadFile').click()">
+                        <i class="fas fa-upload mr-1"></i>Upload
+                      </button>
+                      <button class="bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition px-2.5 py-1.5 rounded-lg text-xs" onclick="createFolderPrompt()">
+                        <i class="fas fa-folder-plus mr-1"></i>Dossier
+                      </button>
+                      <button class="bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition px-2.5 py-1.5 rounded-lg text-xs" onclick="createFilePrompt()">
+                        <i class="fas fa-file-circle-plus mr-1"></i>Fichier
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <!-- Files Grid -->
+                  <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    <!-- File List -->
+                    <div class="bg-black/20 rounded-lg overflow-hidden flex flex-col border border-white/5">
+                      <div class="px-3 py-2 border-b border-white/5 flex items-center justify-between">
+                        <span class="text-xs text-white/50 font-medium">Explorateur</span>
+                        <div class="flex items-center gap-1">
+                          <button class="text-white/30 hover:text-white transition p-1" onclick="loadFiles('')" title="Racine">
+                            <i class="fas fa-home text-[10px]"></i>
+                          </button>
+                          <button class="text-white/30 hover:text-white transition p-1" onclick="loadParentFolder()" title="Parent">
+                            <i class="fas fa-arrow-up text-[10px]"></i>
+                          </button>
+                          <button class="text-white/30 hover:text-white transition p-1" onclick="loadFiles(currentFilesPath)" title="Rafraîchir">
+                            <i class="fas fa-sync text-[10px]"></i>
+                          </button>
+                        </div>
+                      </div>
+                      <div id="filesList" class="flex-1 overflow-auto divide-y divide-white/5"></div>
+                    </div>
+                    
+                    <!-- Code Editor -->
+                    <div class="bg-black/20 rounded-lg overflow-hidden flex flex-col border border-white/5">
+                      <div class="flex items-center justify-between px-3 py-2 border-b border-white/5">
+                        <div class="flex items-center gap-2">
+                          <span class="text-xs text-white/50 truncate" id="editorPath">—</span>
+                          <span id="fileLanguage" class="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-white/40"></span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                          <button class="bg-white/5 hover:bg-white/10 text-white/40 hover:text-white transition px-2 py-1 rounded text-xs" onclick="downloadCurrentFile()" title="Télécharger">
+                            <i class="fas fa-download"></i>
+                          </button>
+                          <button class="bg-red-500/10 hover:bg-red-500/20 text-red-400 transition px-2 py-1 rounded text-xs" onclick="deleteCurrentFile()" title="Supprimer">
+                            <i class="fas fa-trash"></i>
+                          </button>
+                          <button class="bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 transition px-2.5 py-1 rounded text-xs" onclick="saveEditor()" title="Sauvegarder">
+                            <i class="fas fa-save mr-1"></i>Save
+                          </button>
+                        </div>
+                      </div>
+                      <div class="flex-1 relative">
+                        <textarea id="fileEditor" class="absolute inset-0 w-full h-full bg-transparent p-3 text-xs outline-none font-mono resize-none text-white/80" spellcheck="false"></textarea>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Env Tab -->
+              <div id="botTabEnv" class="botTab hidden">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <div class="text-sm font-semibold text-white/70">Variables d'environnement</div>
+                    <div class="text-white/30 text-xs mt-0.5">Enregistre dans <code class="bg-white/5 px-1 rounded">.env</code> (token masqué).</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button class="bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition px-2.5 py-1.5 rounded-lg text-xs" onclick="loadEnv()">
+                      <i class="fas fa-rotate mr-1"></i>Reload
+                    </button>
+                    <button class="bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 transition px-2.5 py-1.5 rounded-lg text-xs" onclick="saveEnv()">
+                      <i class="fas fa-save mr-1"></i>Save
+                    </button>
+                  </div>
+                </div>
+                <textarea id="envEditor" style="height:420px" class="w-full bg-black/20 border border-white/5 rounded-lg p-4 text-xs outline-none font-mono text-white/80" spellcheck="false"></textarea>
+                <div class="text-white/25 text-xs mt-2">
+                  Exemple: <code class="bg-white/5 px-1 rounded">PREFIX=! </code> • <code class="bg-white/5 px-1 rounded">LOG_LEVEL=debug</code>
+                </div>
+              </div>
+
+              {% if role == 'admin' %}
+              <div id="botTabAi" class="botTab hidden">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <div class="text-sm font-semibold text-white/70">AI (génération fichiers)</div>
+                    <div class="text-white/30 text-xs mt-0.5">Écrit dans <code class="bg-white/5 px-1 rounded">ai_generated/</code> par défaut.</div>
+                  </div>
+                  <button class="bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 transition px-2.5 py-1.5 rounded-lg text-xs" onclick="runAiGenerate()">
+                    <i class="fas fa-bolt mr-1"></i>Générer
+                  </button>
+                </div>
+                <textarea id="aiPrompt" style="height:360px" class="w-full bg-black/20 border border-white/5 rounded-lg p-4 text-xs outline-none font-mono text-white/80 placeholder-white/20" spellcheck="false"
+                  placeholder="Ex: Crée un système de commandes slash (/ping, /help) et écris les fichiers nécessaires."></textarea>
+                <div class="text-white/25 text-xs mt-2" id="aiGenStatus"></div>
+              </div>
+              {% endif %}
+
+              <!-- Settings Tab -->
+              <div id="botTabSettings" class="botTab hidden">
+                <div class="text-sm font-semibold text-white/70 mb-3">Paramètres</div>
+                <div class="bg-black/20 border border-white/5 rounded-lg p-4 space-y-3">
+                  <div class="text-xs text-white/60 grid grid-cols-2 gap-x-4 gap-y-1.5">
+                    <div><span class="text-white/30">Nom:</span> <span id="setName">—</span></div>
+                    <div><span class="text-white/30">Type:</span> <span id="setType">—</span></div>
+                    <div><span class="text-white/30">Port:</span> <span id="setPort">—</span></div>
+                    <div><span class="text-white/30">Status:</span> <span id="setStatus">—</span></div>
+                    <div><span class="text-white/30">Uptime:</span> <span id="setUptime">—</span></div>
+                    <div><span class="text-white/30">Restarts:</span> <span id="setRestarts">—</span></div>
+                    <div><span class="text-white/30">PID:</span> <span id="setPid">—</span></div>
+                    <div><span class="text-white/30">Stockage:</span> <span id="setDisk">—</span></div>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+                    {% if role == 'admin' %}
+                    <div>
+                      <label class="block text-white/30 text-xs mb-1">RAM (MB)</label>
+                      <input id="limitMem" type="number" min="64" max="16384" class="w-full input-field rounded-lg px-3 py-2 text-xs text-white" />
+                    </div>
+                    <div>
+                      <label class="block text-white/30 text-xs mb-1">CPU (%)</label>
+                      <input id="limitCpu" type="number" min="5" max="400" class="w-full input-field rounded-lg px-3 py-2 text-xs text-white" />
+                    </div>
+                    <div>
+                      <label class="block text-white/30 text-xs mb-1">Disque (MB)</label>
+                      <input id="limitDisk" type="number" min="128" class="w-full input-field rounded-lg px-3 py-2 text-xs text-white" />
+                    </div>
+                    {% else %}
+                    <div class="col-span-3 text-xs text-white/30">
+                      Les limites (CPU/RAM/stockage) sont définies par l'administrateur.
+                    </div>
+                    {% endif %}
+                  </div>
+                  {% if role == 'admin' %}
+                  <button class="bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 transition px-3 py-2 rounded-lg text-xs" onclick="saveLimits()">
+                    <i class="fas fa-sliders mr-1"></i>Sauvegarder limites
+                  </button>
+                  {% endif %}
+                  <button class="bg-red-500/10 hover:bg-red-500/20 text-red-400 transition px-3 py-2 rounded-lg text-xs" onclick="deleteBot(currentBotId)">
+                    <i class="fas fa-trash mr-1"></i>Supprimer ce bot
+                  </button>
+                  <div class="pt-3 border-t border-white/5 space-y-1.5">
+                    <button class="w-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition px-3 py-2 rounded-lg text-xs" onclick="downloadBackup()">
+                      <i class="fas fa-box-archive mr-2"></i>Télécharger backup (ZIP)
+                    </button>
+                    <button class="w-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition px-3 py-2 rounded-lg text-xs" onclick="runAction('prepare_python_runtime')">
+                      <i class="fab fa-python mr-2"></i>Préparer Python (venv + pip)
+                    </button>
+                    <button class="w-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition px-3 py-2 rounded-lg text-xs" onclick="runAction('flush_logs')">
+                      <i class="fas fa-broom mr-2"></i>Flush logs
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="create" class="section hidden">
+      <div class="glass-card rounded-xl p-5 md:p-8 max-w-3xl mx-auto">
+        <h2 class="text-xl font-bold mb-6">Créer un nouveau bot</h2>
+        <form id="createBotForm">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="block text-white/40 mb-2 font-medium text-xs">Nom du bot</label>
+              <input type="text" id="botName" required class="w-full input-field rounded-lg px-4 py-3 text-sm text-white placeholder-white/25" placeholder="Mon Bot" />
+            </div>
+            <div>
+              <label class="block text-white/40 mb-2 font-medium text-xs">Port</label>
+              <input type="number" id="botPort" class="w-full input-field rounded-lg px-4 py-3 text-sm text-white placeholder-white/25" placeholder="Auto" />
+              <p class="text-white/20 text-xs mt-1">Auto si vide</p>
+            </div>
+          </div>
+          
+          <div class="mb-4">
+            <label class="block text-white/40 mb-2 font-medium text-xs">Token Discord</label>
+            <input type="password" id="botToken" required class="w-full input-field rounded-lg px-4 py-3 text-sm text-white placeholder-white/25" placeholder="OTI2MD..." />
+          </div>
+          
+          <div class="mb-4">
+            <label class="block text-white/40 mb-2 font-medium text-xs">Template</label>
+            <select id="botType" class="w-full input-field rounded-lg px-4 py-3 text-sm text-white">
+              <option value="discord-py-basic">Discord (Python • Basic)</option>
+              <option value="discord-py-slash">Discord (Python • Slash Commands)</option>
+              <option value="discord-py-moderation">Discord (Python • Modération)</option>
+              <option value="discord-py-economy">Discord (Python • Économie)</option>
+              <option value="discord-py-music">Discord (Python • Musique)</option>
+              <option value="discord-py-ticket">Discord (Python • Système de Tickets)</option>
+            </select>
+          </div>
+          
+          <!-- Advanced Options Toggle -->
+          <div class="mb-4">
+            <button type="button" onclick="toggleAdvancedOptions()" class="text-indigo-400 hover:text-indigo-300 text-xs font-medium transition flex items-center gap-2">
+              <i class="fas fa-cog"></i>Options avancées
+              <i class="fas fa-chevron-down" id="advancedOptionsIcon"></i>
+            </button>
+          </div>
+          
+          <!-- Advanced Options -->
+          <div id="advancedOptions" class="hidden mb-4 p-4 bg-black/20 border border-white/5 rounded-lg space-y-4">
+            <div>
+              <label class="block text-white/40 mb-2 font-medium text-xs">Intents Discord</label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="intentGuilds" checked class="accent-indigo-500" />
+                  <span>Guilds</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="intentMembers" class="accent-indigo-500" />
+                  <span>Members</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="intentBans" class="accent-indigo-500" />
+                  <span>Bans</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="intentEmojis" class="accent-indigo-500" />
+                  <span>Emojis</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="intentsIntegrations" class="accent-indigo-500" />
+                  <span>Integrations</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="intentWebhooks" class="accent-indigo-500" />
+                  <span>Webhooks</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="intentInvites" class="accent-indigo-500" />
+                  <span>Invites</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="intentVoiceStates" class="accent-indigo-500" />
+                  <span>Voice States</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="intentPresences" class="accent-indigo-500" />
+                  <span>Presences</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="intentMessages" checked class="accent-indigo-500" />
+                  <span>Messages</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="intentReactions" class="accent-indigo-500" />
+                  <span>Reactions</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="intentTyping" class="accent-indigo-500" />
+                  <span>Typing</span>
+                </label>
+              </div>
+            </div>
+            
+            <div>
+              <label class="block text-white/40 mb-2 font-medium text-xs">Commandes Slash</label>
+              <div class="flex items-center gap-4">
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="enableSlash" checked class="accent-indigo-500" />
+                  <span>Activer les commandes slash</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-white/60">
+                  <input type="checkbox" id="syncCommands" checked class="accent-indigo-500" />
+                  <span>Synchroniser au démarrage</span>
+                </label>
+              </div>
+            </div>
+            
+            <div>
+              <label class="block text-white/40 mb-2 font-medium text-xs">Préfixe de commande</label>
+              <input type="text" id="commandPrefix" value="!" class="w-full input-field rounded-lg px-4 py-3 text-sm text-white" />
+            </div>
+            
+            <div>
+              <label class="block text-white/40 mb-2 font-medium text-xs">Activité par défaut</label>
+              <select id="defaultActivity" class="w-full input-field rounded-lg px-4 py-3 text-sm text-white">
+                <option value="playing">Playing</option>
+                <option value="watching">Watching</option>
+                <option value="listening">Listening</option>
+                <option value="competing">Competing</option>
+              </select>
+            </div>
+          </div>
+          
+          <button type="submit" class="btn-primary w-full py-3 rounded-xl font-semibold text-sm">
+            <i class="fas fa-rocket mr-2"></i>Créer et démarrer
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div id="logs" class="section hidden">
+      <div class="glass-card rounded-xl p-5">
+        <h2 class="text-xl font-bold mb-5">Logs système</h2>
+        <div id="logs-content" class="space-y-2 max-h-96 overflow-y-auto"></div>
+      </div>
+    </div>
+
+    {% if role == 'admin' %}
+    <div id="settings" class="section hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass-card rounded-xl p-5">
+          <h2 class="text-xl font-bold mb-4">Organisation</h2>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-white/40 mb-2 font-medium text-xs">Nom de l'organisation</label>
+              <input id="setOrgName" class="w-full input-field rounded-lg px-4 py-3 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-white/40 mb-2 font-medium text-xs">Tagline</label>
+              <input id="setOrgTagline" class="w-full input-field rounded-lg px-4 py-3 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-white/40 mb-2 font-medium text-xs">Inscription clients</label>
+              <select id="allowRegistration" class="w-full input-field rounded-lg px-4 py-3 text-sm text-white">
+                <option value="0">Désactivée</option>
+                <option value="1">Activée</option>
+              </select>
+              <p class="text-white/20 text-xs mt-2">Si activée, les clients peuvent créer un compte via <code class="bg-white/5 px-1 rounded">/register</code>.</p>
+            </div>
+            <div>
+              <label class="block text-white/40 mb-2 font-medium text-xs">Logo (PNG/JPG/WebP/SVG)</label>
+              <div class="flex items-center gap-3">
+                <input id="orgLogoFile" type="file" accept=".png,.jpg,.jpeg,.webp,.svg" class="text-xs" />
+                <button class="bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition px-3 py-2 rounded-lg text-xs" onclick="uploadOrgLogo()">
+                  <i class="fas fa-upload mr-1"></i>Upload
+                </button>
+              </div>
+              <div class="mt-3 flex items-center gap-3">
+                {% if org_logo_url %}
+                <img id="orgLogoPreview" src="{{ org_logo_url }}" class="w-10 h-10 rounded-lg object-contain bg-white/5 p-1" />
+                {% else %}
+                <img id="orgLogoPreview" class="hidden w-10 h-10 rounded-lg object-contain bg-white/5 p-1" />
+                {% endif %}
+                <div class="text-white/20 text-xs">Le logo s'affiche sur la page login et la barre du haut.</div>
+              </div>
+            </div>
+            <button class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold" onclick="saveOrgSettings()">
+              <i class="fas fa-save mr-1"></i>Sauvegarder
+            </button>
+            <p class="text-white/20 text-xs">Réservé admin. Visible dans le header du panel.</p>
+          </div>
+        </div>
+        <div class="glass-card rounded-xl p-5">
+          <h3 class="text-lg font-bold mb-4">Ressources par défaut (clients)</h3>
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-white/30 text-xs mb-1 font-medium">RAM (MB)</label>
+                <input id="defMem" type="number" min="64" max="16384" class="w-full input-field rounded-lg px-3 py-2 text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-white/30 text-xs mb-1 font-medium">CPU (%)</label>
+                <input id="defCpu" type="number" min="5" max="400" class="w-full input-field rounded-lg px-3 py-2 text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-white/30 text-xs mb-1 font-medium">Disque (MB)</label>
+                <input id="defDisk" type="number" min="128" class="w-full input-field rounded-lg px-3 py-2 text-xs text-white" />
+              </div>
+            </div>
+            <div class="text-xs text-white/50 space-y-1.5">
+              <div><span class="text-white/30">Quota clients:</span> <span id="clientQuota">—</span> bots</div>
+              <div class="text-white/20 text-[11px]">
+                RAM appliquée via PM2. CPU/Disque: limites "panel" (enforcement strict nécessite cgroups/containers).
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-xl p-5 mt-4">
+        <h3 class="text-lg font-bold mb-4">Mode nuit (refroidissement VPS)</h3>
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-3 items-end">
+          <div>
+            <label class="block text-white/30 text-xs mb-1 font-medium">Activé</label>
+            <select id="quietEnabled" class="w-full input-field rounded-lg px-3 py-2 text-xs text-white">
+              <option value="1">Oui</option>
+              <option value="0">Non</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-white/30 text-xs mb-1 font-medium">Stop à</label>
+            <input id="quietStart" class="w-full input-field rounded-lg px-3 py-2 text-xs text-white placeholder-white/25" placeholder="22:00" />
+          </div>
+          <div>
+            <label class="block text-white/30 text-xs mb-1 font-medium">Start à</label>
+            <input id="quietEnd" class="w-full input-field rounded-lg px-3 py-2 text-xs text-white placeholder-white/25" placeholder="09:00" />
+          </div>
+          <div>
+            <label class="block text-white/30 text-xs mb-1 font-medium">Timezone</label>
+            <input id="quietTz" class="w-full input-field rounded-lg px-3 py-2 text-xs text-white placeholder-white/25" placeholder="Europe/Paris" />
+          </div>
+        </div>
+        <p class="text-white/20 text-xs mt-3">
+          À 22:00 le panel stop tous les bots. À 09:00 il redémarre uniquement ceux dont l'état souhaité est "online".
+        </p>
+      </div>
+
+      <div class="glass-card rounded-xl p-5 mt-4">
+        <h3 class="text-lg font-bold mb-4">AI (Mistral)</h3>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-white/30 text-xs mb-1 font-medium">Model</label>
+            <input id="mistralModel" class="w-full input-field rounded-lg px-3 py-2 text-xs text-white placeholder-white/25" placeholder="mistral-small-latest" />
+          </div>
+          <div>
+            <label class="block text-white/30 text-xs mb-1 font-medium">API Key</label>
+            <input id="mistralKey" type="password" class="w-full input-field rounded-lg px-3 py-2 text-xs text-white placeholder-white/25" placeholder="MISTRAL_API_KEY" />
+          </div>
+        </div>
+        <div class="flex gap-2 mt-4">
+          <button class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold" onclick="saveMistral()">
+            <i class="fas fa-save mr-1"></i>Sauvegarder
+          </button>
+          <button class="bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition px-5 py-2 rounded-xl text-xs" onclick="testMistral()">
+            <i class="fas fa-wand-magic-sparkles mr-1"></i>Tester
+          </button>
+          <div class="text-xs text-white/50 flex items-center" id="aiStatus"></div>
+        </div>
+        <p class="text-white/20 text-xs mt-3">La clé est stockée chiffrée côté serveur (jamais affichée).</p>
+      </div>
+    </div>
+
+    <div id="clients" class="section hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass-card rounded-xl p-5">
+          <h2 class="text-xl font-bold mb-4">Clients</h2>
+          <div id="usersList" class="space-y-2"></div>
+          <div id="usersError" class="hidden mt-3 text-xs text-red-400"></div>
+        </div>
+        <div class="glass-card rounded-xl p-5">
+          <h3 class="text-lg font-bold mb-4">Créer un client</h3>
+          <form id="createUserForm" class="space-y-4">
+            <div>
+              <label class="block text-white/40 mb-2 font-medium text-xs">Username</label>
+              <input id="newUsername" required class="w-full input-field rounded-lg px-4 py-3 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-white/40 mb-2 font-medium text-xs">Password</label>
+              <input id="newPassword" type="password" required class="w-full input-field rounded-lg px-4 py-3 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-white/40 mb-2 font-medium text-xs">Role</label>
+              <select id="newRole" class="w-full input-field rounded-lg px-4 py-3 text-sm text-white">
+                <option value="user">user</option>
+                <option value="admin">admin</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-primary w-full py-3 rounded-xl font-semibold text-sm">
+              <i class="fas fa-user-plus mr-2"></i>Créer
+            </button>
+            <p class="text-white/20 text-xs">Réservé aux admins.</p>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <script>
+    const socket = io();
+    let cpuChart, ramChart;
+
+    function initChart() {
+      const ctx1 = document.getElementById('cpuChart').getContext('2d');
+      const ctx2 = document.getElementById('ramChart').getContext('2d');
+
+      cpuChart = new Chart(ctx1, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'CPU %', data: [], borderColor: '#667eea', tension: 0.4 }] },
+        options: { animation: false, responsive: true }
+      });
+
+      ramChart = new Chart(ctx2, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'RAM MB', data: [], borderColor: '#764ba2', tension: 0.4 }] },
+        options: { animation: false, responsive: true }
+      });
+    }
+
+    function loadStats() {
+      fetch('/api/stats')
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('stats-active').innerText = data.active_bots;
+          document.getElementById('stats-total').innerText = data.total_bots;
+          document.getElementById('stats-cpu').innerText = data.cpu_usage + '%';
+          document.getElementById('stats-ram').innerText = Math.round(data.ram_usage) + 'MB';
+
+          if (cpuChart && data.cpu_history) {
+            cpuChart.data.labels = data.timestamps || [];
+            cpuChart.data.datasets[0].data = data.cpu_history || [];
+            cpuChart.update();
+          }
+
+          if (ramChart && data.ram_history) {
+            ramChart.data.labels = data.timestamps || [];
+            ramChart.data.datasets[0].data = data.ram_history || [];
+            ramChart.update();
+          }
+        });
+    }
+
+    function loadBots() {
+      fetch('/api/bots')
+        .then(res => res.json())
+        .then(bots => {
+          window.__botsCache = bots;
+          const container = document.getElementById('bots-list');
+          container.innerHTML = '';
+          bots.forEach((bot, index) => {
+            const cpu = bot.cpu ?? 0;
+            const ram = bot.ram ?? 0;
+            const statusClass = `status-${bot.status || 'stopped'}`;
+            const delay = index * 100;
+            
+            // Generate avatar color based on bot name
+            const hash = bot.name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+            const hue = hash % 360;
+            const avatarBg = `hsl(${hue}, 70%, 50%)`;
+            const avatarInitial = bot.name.charAt(0).toUpperCase();
+            
+            container.innerHTML += `
+              <div class="glass-card rounded-xl p-6 card-hover stagger-item" style="animation-delay: ${delay}ms">
+                <div class="flex items-start gap-4 mb-4">
+                  <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-bold shadow-lg" style="background: ${avatarBg}">
+                    ${avatarInitial}
+                  </div>
+                  <div class="flex-1">
+                    <div class="flex justify-between items-start">
+                      <div>
+                        <h3 class="text-xl font-bold">${bot.name}</h3>
+                        <p class="text-gray-400 text-sm">Port: ${bot.port ?? '-'}</p>
+                      </div>
+                      <div class="${statusClass} flex items-center gap-2 bg-gray-800/50 px-3 py-1 rounded-full text-xs">
+                        <i class="fas fa-circle text-xs"></i> ${bot.status}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="mb-4">
+                  <p class="text-gray-400 text-sm">CPU: ${cpu}% | RAM: ${ram}MB</p>
+                  <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
+                    <div class="bg-gradient-to-r from-purple-500 to-pink-500 rounded-full h-2 transition-all duration-300" style="width: ${Math.min(cpu, 100)}%"></div>
+                  </div>
+                </div>
+                <div class="flex space-x-2">
+                  <button onclick="controlBot(${bot.id}, 'start')" class="flex-1 bg-green-600 hover:bg-green-700 transition px-3 py-2 rounded-lg"><i class="fas fa-play"></i></button>
+                  <button onclick="controlBot(${bot.id}, 'stop')" class="flex-1 bg-red-600 hover:bg-red-700 transition px-3 py-2 rounded-lg"><i class="fas fa-stop"></i></button>
+                  <button onclick="controlBot(${bot.id}, 'restart')" class="flex-1 bg-yellow-600 hover:bg-yellow-700 transition px-3 py-2 rounded-lg"><i class="fas fa-sync-alt"></i></button>
+                  <button onclick="deleteBot(${bot.id})" class="flex-1 bg-gray-600 hover:bg-gray-700 transition px-3 py-2 rounded-lg"><i class="fas fa-trash"></i></button>
+                </div>
+                <button onclick="openBotModal(${bot.id})" class="mt-3 w-full bg-white/10 hover:bg-white/20 transition px-3 py-2 rounded-lg text-sm">
+                  <i class="fas fa-sliders-h mr-2"></i>Gérer
+                </button>
+              </div>
+            `;
+          });
+        });
+    }
+
+    function controlBot(id, action) {
+      fetch(`/api/bots/${id}/${action}`, { method: 'POST' }).then(() => {
+        loadBots();
+        if (currentBotId === id) setTimeout(refreshBotModal, 400);
+      });
+    }
+
+    function deleteBot(id) {
+      if (!confirm('Supprimer ce bot ?')) return;
+      fetch(`/api/bots/${id}`, { method: 'DELETE' }).then(() => {
+        if (currentBotId === id) closeBotModal();
+        loadBots();
+      });
+    }
+
+    const USER_ROLE = "{{ role or 'user' }}";
+
+    // Toast Notification System
+    function showToast(type, title, message, duration = 5000) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      
+      const icons = {
+        info: 'fa-info-circle',
+        success: 'fa-check-circle',
+        error: 'fa-exclamation-circle',
+        loading: 'fa-spinner spinner'
+      };
+      
+      toast.innerHTML = `
+        <div class="toast-icon ${type}">
+          <i class="fas ${icons[type]}"></i>
+        </div>
+        <div class="toast-content">
+          <div class="toast-title">${title}</div>
+          <div class="toast-message">${message}</div>
+        </div>
+        <button class="toast-close" onclick="this.parentElement.remove()">
+          <i class="fas fa-times"></i>
+        </button>
+      `;
+      
+      container.appendChild(toast);
+      
+      if (duration > 0 && type !== 'loading') {
+        setTimeout(() => {
+          toast.classList.add('toast-out');
+          setTimeout(() => toast.remove(), 300);
+        }, duration);
+      }
+      
+      return toast;
+    }
+
+    function toggleMobileMenu() {
+      const menu = document.querySelector('.mobile-menu');
+      const overlay = document.querySelector('.mobile-overlay');
+      menu.classList.toggle('open');
+      overlay.classList.toggle('open');
+    }
+    
+    function toggleAdvancedOptions() {
+      const options = document.getElementById('advancedOptions');
+      const icon = document.getElementById('advancedOptionsIcon');
+      options.classList.toggle('hidden');
+      icon.classList.toggle('fa-chevron-down');
+      icon.classList.toggle('fa-chevron-up');
+    }
+
+    function showSection(section) {
+      document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(section).classList.remove('hidden');
+      if (section === 'bots') loadBots();
+      if (section === 'logs') loadLogs();
+      if (section === 'clients' && USER_ROLE === 'admin') loadUsers();
+      if (section === 'settings' && USER_ROLE === 'admin') loadSettings();
+    }
+
+    function loadLogs() {
+      fetch('/api/logs')
+        .then(res => res.json())
+        .then(logs => {
+          const container = document.getElementById('logs-content');
+          container.innerHTML = logs.map(l => `
+            <div class="bg-gray-700 rounded p-3 text-sm">
+              <span class="text-gray-400">[${l.timestamp}]</span>
+              <span class="ml-2">${l.message}</span>
+            </div>
+          `).join('');
+        });
+    }
+
+    function loadUsers() {
+      const list = document.getElementById('usersList');
+      const err = document.getElementById('usersError');
+      err.classList.add('hidden');
+      err.innerText = '';
+      list.innerHTML = '<div class="text-gray-400 text-sm">Chargement...</div>';
+
+      fetch('/api/users')
+        .then(async res => {
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.error || 'forbidden');
+          }
+          return res.json();
+        })
+        .then(users => {
+          list.innerHTML = (users || []).map(u => `
+            <div class="bg-gray-700 rounded-lg px-4 py-3 flex items-center justify-between">
+              <div>
+                <div class="font-semibold">${u.username}</div>
+                <div class="text-xs text-gray-300">role: ${u.role} • id: ${u.id}</div>
+              </div>
+              <div class="text-xs text-gray-400">${(u.created_at || '').slice(0, 19).replace('T', ' ')}</div>
+            </div>
+          `).join('') || '<div class="text-gray-400 text-sm">Aucun utilisateur</div>';
+        })
+        .catch(e => {
+          list.innerHTML = '';
+          err.classList.remove('hidden');
+          err.innerText = 'Accès refusé (admin requis) ou erreur serveur.';
+        });
+    }
+
+    function loadSettings() {
+      fetch('/api/settings')
+        .then(r => r.json())
+        .then(d => {
+          if (!d.ok) return;
+          document.getElementById('setOrgName').value = d.org_name || '';
+          document.getElementById('setOrgTagline').value = d.org_tagline || '';
+          document.getElementById('allowRegistration').value = (d.allow_registration || '0');
+          document.getElementById('clientQuota').innerText = d.client_bot_quota || 3;
+          document.getElementById('defMem').value = d.default_memory_mb || 256;
+          document.getElementById('defCpu').value = d.default_cpu_percent || 50;
+          document.getElementById('defDisk').value = d.default_disk_mb || 1024;
+          document.getElementById('quietEnabled').value = (d.quiet_hours_enabled || '1');
+          document.getElementById('quietStart').value = d.quiet_start || '22:00';
+          document.getElementById('quietEnd').value = d.quiet_end || '09:00';
+          document.getElementById('quietTz').value = d.quiet_tz || 'Europe/Paris';
+          document.getElementById('mistralModel').value = d.mistral_model || 'mistral-small-latest';
+          document.getElementById('aiStatus').innerText = d.mistral_configured ? 'Configuré' : '';
+        });
+    }
+
+    function saveOrgSettings() {
+      const payload = {
+        org_name: document.getElementById('setOrgName').value,
+        org_tagline: document.getElementById('setOrgTagline').value,
+        allow_registration: document.getElementById('allowRegistration').value,
+        default_memory_mb: parseInt(document.getElementById('defMem').value, 10),
+        default_cpu_percent: parseInt(document.getElementById('defCpu').value, 10),
+        default_disk_mb: parseInt(document.getElementById('defDisk').value, 10),
+        quiet_hours_enabled: document.getElementById('quietEnabled').value,
+        quiet_start: document.getElementById('quietStart').value,
+        quiet_end: document.getElementById('quietEnd').value,
+        quiet_tz: document.getElementById('quietTz').value
+      };
+      fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(async r => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) return alert('Erreur sauvegarde settings');
+        document.getElementById('orgName').innerText = d.org_name || payload.org_name || 'Bot Panel';
+        alert('OK');
+      });
+    }
+
+    function uploadOrgLogo() {
+      const file = document.getElementById('orgLogoFile').files?.[0];
+      if (!file) return alert('Choisis un fichier');
+      const fd = new FormData();
+      fd.append('file', file);
+      fetch('/api/settings/logo', { method: 'POST', body: fd })
+        .then(async r => {
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) return alert(d.error || 'Erreur upload');
+          const img = document.getElementById('orgLogoPreview');
+          img.src = d.org_logo_url + '?t=' + Date.now();
+          img.classList.remove('hidden');
+          // Update navbar logo if present
+          location.reload();
+        });
+    }
+
+    function saveMistral() {
+      const payload = {
+        mistral_model: document.getElementById('mistralModel').value,
+        mistral_api_key: document.getElementById('mistralKey').value
+      };
+      fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(async r => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) return alert('Erreur sauvegarde AI');
+        document.getElementById('mistralKey').value = '';
+        document.getElementById('aiStatus').innerText = 'Sauvegardé';
+      });
+    }
+
+    function testMistral() {
+      document.getElementById('aiStatus').innerText = 'Test...';
+      fetch('/api/ai/test', { method: 'POST' })
+        .then(async r => {
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) throw new Error(d.error || 'fail');
+          document.getElementById('aiStatus').innerText = 'OK';
+        })
+        .catch(() => {
+          document.getElementById('aiStatus').innerText = 'Erreur';
+        });
+    }
+
+    document.getElementById('createUserForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const payload = {
+        username: document.getElementById('newUsername').value,
+        password: document.getElementById('newPassword').value,
+        role: document.getElementById('newRole').value
+      };
+      fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(async (res) => {
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok || !d.ok) {
+          if (d.error === 'username_taken') return alert('Username déjà pris');
+          return alert('Erreur création user (admin requis)');
+        }
+        document.getElementById('newUsername').value = '';
+        document.getElementById('newPassword').value = '';
+        loadUsers();
+      });
+    });
+
+    document.getElementById('createBotForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('botName').value.trim();
+      const token = document.getElementById('botToken').value.trim();
+      const type = document.getElementById('botType').value;
+      const port = document.getElementById('botPort').value.trim();
+      
+      // Validation côté client
+      if (!name) {
+        showToast('error', 'Erreur', 'Veuillez entrer un nom pour le bot');
+        return;
+      }
+      if (!token) {
+        showToast('error', 'Erreur', 'Veuillez entrer un token Discord');
+        return;
+      }
+      if (token.length < 50) {
+        showToast('error', 'Erreur', 'Le token Discord semble invalide (trop court)');
+        return;
+      }
+      
+      const data = {
+        name: name,
+        token: token,
+        type: type,
+        port: port || null
+      };
+      
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const originalText = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fas fa-spinner spinner mr-2"></i>Création...';
+      
+      // Afficher notification de chargement
+      const loadingToast = showToast('loading', 'Création en cours', `Le bot "${name}" est en cours de création...`, 0);
+      
+      fetch('/api/bots', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      }).then(async (res) => {
+        const d = await res.json().catch(() => ({}));
+        
+        // Supprimer la notification de chargement
+        if (loadingToast) {
+          loadingToast.classList.add('toast-out');
+          setTimeout(() => loadingToast.remove(), 300);
+        }
+        
+        if (!res.ok) {
+          if (d.error === 'quota_exceeded') {
+            showToast('error', 'Limite atteinte', `Vous avez atteint votre limite de ${d.quota} bots maximum.`);
+          } else if (d.error) {
+            showToast('error', 'Erreur', d.error);
+          } else {
+            showToast('error', 'Erreur', `Erreur lors de la création (HTTP ${res.status})`);
+          }
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalText;
+          return;
+        }
+        
+        // Notification de succès
+        showToast('success', 'Bot créé', `Le bot "${name}" a été créé avec succès !`);
+        
+        // Réinitialiser le formulaire
+        document.getElementById('botName').value = '';
+        document.getElementById('botToken').value = '';
+        document.getElementById('botPort').value = '';
+        document.getElementById('commandPrefix').value = '!';
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+        showSection('bots');
+        loadBots();
+      }).catch(err => {
+        console.error('Erreur création bot:', err);
+        
+        // Supprimer la notification de chargement
+        if (loadingToast) {
+          loadingToast.classList.add('toast-out');
+          setTimeout(() => loadingToast.remove(), 300);
+        }
+        
+        showToast('error', 'Erreur de connexion', 'Impossible de contacter le serveur');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+      });
+    });
+
+    // Bot modal / tabs
+    let currentBotId = null;
+    let currentFilesPath = '';
+    let currentEditorPath = '';
+
+    function openBotModal(botId) {
+      currentBotId = botId;
+      const bots = window.__botsCache || [];
+      const bot = bots.find(b => b.id === botId) || { name: 'Bot', port: '-', status: '-' };
+      document.getElementById('botModalTitle').innerText = bot.name || 'Bot';
+      document.getElementById('botModalSub').innerText = `Port ${bot.port ?? '-'} • ${bot.status ?? '-'}`;
+      document.getElementById('setName').innerText = bot.name ?? '-';
+      document.getElementById('setType').innerText = bot.type ?? '-';
+      document.getElementById('setPort').innerText = bot.port ?? '-';
+      document.getElementById('setStatus').innerText = bot.status ?? '-';
+
+      document.getElementById('botModal').classList.remove('hidden');
+      showBotTab('console');
+      clearConsole();
+      loadPm2Info();
+      loadLimits();
+
+      // Client cannot change resources; admin-only UI controls.
+      const isAdmin = (USER_ROLE === 'admin');
+      ['limitMem','limitCpu','limitDisk'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !isAdmin;
+      });
+      const btn = document.querySelector("button[onclick=\"saveLimits()\"]");
+      if (btn) btn.style.display = isAdmin ? '' : 'none';
+
+      socket.emit('console_subscribe', { bot_id: botId });
+      fetch(`/api/bots/${botId}/console?lines=250`)
+        .then(r => r.json())
+        .then(d => {
+          if (!d.ok) return;
+          appendConsole(d.lines || [], 'out', true);
+        });
+
+      currentFilesPath = '';
+      currentEditorPath = '';
+      document.getElementById('editorPath').innerText = '—';
+      document.getElementById('fileEditor').value = '';
+      loadFiles('');
+    }
+
+    function closeBotModal() {
+      if (currentBotId) socket.emit('console_unsubscribe', { bot_id: currentBotId });
+      currentBotId = null;
+      document.getElementById('botModal').classList.add('hidden');
+    }
+
+    function refreshBotModal() {
+      loadBots();
+      if (!currentBotId) return;
+      setTimeout(() => {
+        const bots = window.__botsCache || [];
+        const bot = bots.find(b => b.id === currentBotId);
+        if (!bot) return;
+        document.getElementById('botModalTitle').innerText = bot.name || 'Bot';
+        document.getElementById('botModalSub').innerText = `Port ${bot.port ?? '-'} • ${bot.status ?? '-'}`;
+        document.getElementById('setStatus').innerText = bot.status ?? '-';
+      }, 250);
+      loadPm2Info();
+      loadLimits();
+    }
+
+    function fmtDuration(ms) {
+      if (!ms || ms < 0) return '-';
+      const s = Math.floor(ms / 1000);
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const ss = s % 60;
+      const parts = [];
+      if (d) parts.push(d + 'd');
+      if (h || d) parts.push(h + 'h');
+      parts.push(m + 'm');
+      parts.push(ss + 's');
+      return parts.join(' ');
+    }
+
+    function loadPm2Info() {
+      if (!currentBotId) return;
+      fetch(`/api/bots/${currentBotId}/pm2`)
+        .then(r => r.json())
+        .then(d => {
+          if (!d.ok) return;
+          const p = d.pm2;
+          const env = p?.pm2_env || {};
+          const pid = p?.pid ?? '-';
+          const restarts = env?.restart_time ?? '-';
+          const uptime = env?.pm_uptime ? fmtDuration(Date.now() - env.pm_uptime) : '-';
+          document.getElementById('setPid').innerText = pid;
+          document.getElementById('setRestarts').innerText = restarts;
+          document.getElementById('setUptime').innerText = uptime;
+        });
+    }
+
+    function loadLimits() {
+      if (!currentBotId) return;
+      fetch(`/api/bots/${currentBotId}/limits`)
+        .then(r => r.json())
+        .then(d => {
+          if (!d.ok) return;
+          const mem = document.getElementById('limitMem');
+          const cpu = document.getElementById('limitCpu');
+          const disk = document.getElementById('limitDisk');
+          if (mem) mem.value = d.memory_mb;
+          if (cpu) cpu.value = d.cpu_percent;
+          if (disk) disk.value = d.disk_mb;
+        });
+
+      // disk usage is already in /api/bots list cache; refresh is ok
+      const bots = window.__botsCache || [];
+      const bot = bots.find(b => b.id === currentBotId);
+      if (bot && bot.limits) {
+        const used = bot.disk_used_mb ?? '-';
+        const lim = bot.limits.disk_mb ?? '-';
+        document.getElementById('setDisk').innerText = `${used}MB / ${lim}MB`;
+      }
+    }
+
+    function saveLimits() {
+      if (!currentBotId) return;
+      if (USER_ROLE !== 'admin') return alert('Seul un admin peut modifier les limites.');
+      const payload = {
+        memory_mb: parseInt(document.getElementById('limitMem').value, 10),
+        cpu_percent: parseInt(document.getElementById('limitCpu').value, 10),
+        disk_mb: parseInt(document.getElementById('limitDisk').value, 10)
+      };
+      fetch(`/api/bots/${currentBotId}/limits`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(async r => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) return alert(d.error || 'Erreur limites');
+        alert('OK');
+        refreshBotModal();
+      });
+    }
+
+    function showBotTab(which) {
+      document.querySelectorAll('.botTab').forEach(t => t.classList.add('hidden'));
+      if (which === 'console') document.getElementById('botTabConsole').classList.remove('hidden');
+      if (which === 'files') document.getElementById('botTabFiles').classList.remove('hidden');
+      if (which === 'env') document.getElementById('botTabEnv').classList.remove('hidden');
+      if (which === 'ai') document.getElementById('botTabAi')?.classList.remove('hidden');
+      if (which === 'settings') document.getElementById('botTabSettings').classList.remove('hidden');
+      if (which === 'env') loadEnv();
+    }
+
+    function clearConsole() {
+      const out = document.getElementById('consoleOutput');
+      out.innerHTML = '';
+      window.__consoleLogs = [];
+      updateConsoleStats();
+    }
+
+    // Store all console logs for filtering
+    window.__consoleLogs = [];
+    window.__currentFilter = 'all';
+    window.__currentSearch = '';
+
+    function appendConsole(lines, stream, replace = false) {
+      const out = document.getElementById('consoleOutput');
+      if (replace) {
+        out.innerHTML = '';
+        window.__consoleLogs = [];
+      }
+      (lines || []).forEach(line => {
+        const div = document.createElement('div');
+        div.className = 'console-line';
+        
+        let logType = 'info';
+        let displayLine = line;
+        
+        if (stream === 'err') {
+          div.classList.add('err');
+          logType = 'error';
+          displayLine = '[ERR] ' + line;
+        } else if (line.includes('[OK]') || line.includes('✅')) {
+          div.classList.add('ok');
+          logType = 'info';
+          displayLine = line;
+        } else if (line.includes('[ERR]')) {
+          div.classList.add('err');
+          logType = 'error';
+          displayLine = line;
+        } else if (line.includes('[WARN]') || line.includes('⚠')) {
+          div.classList.add('warn');
+          logType = 'warn';
+          displayLine = line;
+        } else if (line.includes('[INFO]') || line.includes('📊') || line.includes('📝')) {
+          div.classList.add('info');
+          logType = 'info';
+          displayLine = line;
+        } else {
+          div.textContent = line;
+        }
+        
+        // Store log with metadata
+        window.__consoleLogs.push({
+          element: div,
+          type: logType,
+          text: displayLine,
+          timestamp: Date.now()
+        });
+        
+        // Apply current filter
+        if (shouldShowLog(logType, displayLine)) {
+          out.appendChild(div);
+        }
+      });
+      updateConsoleStats();
+      const auto = document.getElementById('consoleAutoscroll').checked;
+      if (auto) out.scrollTop = out.scrollHeight;
+    }
+    
+    function shouldShowLog(type, text) {
+      // Apply type filter
+      if (window.__currentFilter !== 'all' && type !== window.__currentFilter) {
+        return false;
+      }
+      // Apply search filter
+      if (window.__currentSearch && !text.toLowerCase().includes(window.__currentSearch.toLowerCase())) {
+        return false;
+      }
+      return true;
+    }
+    
+    function setConsoleFilter(filter) {
+      window.__currentFilter = filter;
+      
+      // Update button states
+      document.querySelectorAll('.console-filter').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.dataset.filter === filter) {
+          btn.classList.add('active');
+        }
+      });
+      
+      // Re-render console
+      renderConsole();
+    }
+    
+    function filterConsole() {
+      window.__currentSearch = document.getElementById('consoleSearch').value;
+      renderConsole();
+    }
+    
+    function renderConsole() {
+      const out = document.getElementById('consoleOutput');
+      out.innerHTML = '';
+      
+      window.__consoleLogs.forEach(log => {
+        if (shouldShowLog(log.type, log.text)) {
+          out.appendChild(log.element.cloneNode(true));
+        }
+      });
+      
+      const auto = document.getElementById('consoleAutoscroll').checked;
+      if (auto) out.scrollTop = out.scrollHeight;
+    }
+    
+    function updateConsoleStats() {
+      const stats = {
+        info: 0,
+        error: 0,
+        warn: 0,
+        total: window.__consoleLogs.length
+      };
+      
+      window.__consoleLogs.forEach(log => {
+        if (log.type === 'info') stats.info++;
+        if (log.type === 'error') stats.error++;
+        if (log.type === 'warn') stats.warn++;
+      });
+      
+      document.getElementById('consoleStatsInfo').textContent = stats.info;
+      document.getElementById('consoleStatsError').textContent = stats.error;
+      document.getElementById('consoleStatsWarn').textContent = stats.warn;
+      document.getElementById('consoleStatsTotal').textContent = stats.total;
+    }
+    
+    function exportConsole() {
+      const logs = window.__consoleLogs.map(log => log.text).join('\n');
+      const blob = new Blob([logs], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `console_${currentBotId}_${new Date().toISOString().slice(0, 10)}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      showToast('success', 'Export réussi', 'Les logs ont été exportés avec succès');
+    }
+
+    socket.on('console_append', (payload) => {
+      if (!payload || payload.bot_id !== currentBotId) return;
+      appendConsole(payload.lines || [], payload.stream || 'out', false);
+    });
+
+    // Files UI
+    window.__allFiles = [];
+    
+    function loadFiles(path) {
+      if (!currentBotId) return;
+      fetch(`/api/bots/${currentBotId}/files?path=${encodeURIComponent(path || '')}`)
+        .then(r => r.json())
+        .then(d => {
+          if (!d.ok) return;
+          currentFilesPath = d.path || '';
+          document.getElementById('filesPath').innerText = '/' + (currentFilesPath || '');
+          const list = document.getElementById('filesList');
+          const items = d.items || [];
+          window.__allFiles = items;
+          renderFilesList(items);
+        });
+    }
+    
+    function renderFilesList(items) {
+      const list = document.getElementById('filesList');
+      const up = currentFilesPath ? `<button class="w-full text-left px-3 py-2 hover:bg-gray-800 transition" onclick="goUpDir()"><i class="fas fa-arrow-up mr-2 text-gray-400"></i>..</button>` : '';
+      list.innerHTML = up + items.map(it => {
+        const icon = it.type === 'dir' ? 'fa-folder text-yellow-400' : getFileIcon(it.name);
+        const action = it.type === 'dir' ? `openDir('${escapePath(it.name)}')` : `openFile('${escapePath(it.name)}')`;
+        return `
+          <div class="flex items-center justify-between px-3 py-2 hover:bg-gray-800 transition group">
+            <button class="flex-1 text-left truncate" onclick="${action}">
+              <i class="fas ${icon} mr-2"></i>${it.name}
+            </button>
+            <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+              <button class="text-gray-400 hover:text-blue-400 p-1" onclick="renamePathPrompt('${escapePath(it.name)}')" title="Renommer">
+                <i class="fas fa-i-cursor text-xs"></i>
+              </button>
+              <button class="text-gray-400 hover:text-red-400 p-1" onclick="deletePathPrompt('${escapePath(it.name)}')" title="Supprimer">
+                <i class="fas fa-trash text-xs"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    function getFileIcon(filename) {
+      const ext = filename.split('.').pop().toLowerCase();
+      const icons = {
+        'py': 'fa-brands fa-python text-blue-400',
+        'js': 'fa-brands fa-js text-yellow-400',
+        'ts': 'fa-brands fa-js text-blue-400',
+        'json': 'fa-solid fa-brackets-curly text-yellow-300',
+        'txt': 'fa-solid fa-file-lines text-gray-400',
+        'md': 'fa-solid fa-file-lines text-gray-300',
+        'yml': 'fa-solid fa-file-code text-red-400',
+        'yaml': 'fa-solid fa-file-code text-red-400',
+        'html': 'fa-brands fa-html5 text-orange-500',
+        'css': 'fa-brands fa-css3-alt text-blue-500',
+        'env': 'fa-solid fa-gear text-green-400',
+        'gitignore': 'fa-brands fa-git-alt text-orange-400',
+        'requirements': 'fa-solid fa-list text-blue-300'
+      };
+      return icons[ext] || 'fa-solid fa-file text-gray-400';
+    }
+    
+    function getFileLanguage(filename) {
+      const ext = filename.split('.').pop().toLowerCase();
+      const langs = {
+        'py': 'Python',
+        'js': 'JavaScript',
+        'ts': 'TypeScript',
+        'json': 'JSON',
+        'txt': 'Text',
+        'md': 'Markdown',
+        'yml': 'YAML',
+        'yaml': 'YAML',
+        'html': 'HTML',
+        'css': 'CSS',
+        'env': 'Environment'
+      };
+      return langs[ext] || ext.toUpperCase();
+    }
+    
+    function filterFiles() {
+      const search = document.getElementById('fileSearch').value.toLowerCase();
+      const filtered = window.__allFiles.filter(item => 
+        item.name.toLowerCase().includes(search)
+      );
+      renderFilesList(filtered);
+    }
+    
+    function loadParentFolder() {
+      if (!currentFilesPath) return;
+      const parts = currentFilesPath.split('/').filter(p => p);
+      parts.pop();
+      const parentPath = parts.join('/');
+      loadFiles(parentPath);
+    }
+    
+    function deleteCurrentFile() {
+      if (!currentEditorPath) return;
+      if (!confirm(`Supprimer le fichier "${currentEditorPath}" ?`)) return;
+      fetch(`/api/bots/${currentBotId}/path?path=${encodeURIComponent(currentEditorPath)}`, { method: 'DELETE' })
+        .then(r => r.json())
+        .then(d => {
+          if (d.ok) {
+            showToast('success', 'Fichier supprimé', `Le fichier a été supprimé avec succès`);
+            document.getElementById('fileEditor').value = '';
+            document.getElementById('editorPath').innerText = '—';
+            document.getElementById('fileLanguage').innerText = '';
+            currentEditorPath = '';
+            loadFiles(currentFilesPath);
+          }
+        });
+    }
+
+    function escapePath(p) {
+      return (p || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function goUpDir() {
+      const parts = (currentFilesPath || '').split('/').filter(Boolean);
+      parts.pop();
+      loadFiles(parts.join('/'));
+    }
+
+    function openDir(name) {
+      const next = [currentFilesPath, name].filter(Boolean).join('/');
+      loadFiles(next);
+    }
+
+    function openFile(name) {
+      const rel = [currentFilesPath, name].filter(Boolean).join('/');
+      fetch(`/api/bots/${currentBotId}/file?path=${encodeURIComponent(rel)}`)
+        .then(r => r.json())
+        .then(d => {
+          if (!d.ok) {
+            alert(d.error === 'binary_file' ? 'Fichier binaire: utilisez Download' : 'Impossible de lire ce fichier');
+            currentEditorPath = rel;
+            document.getElementById('editorPath').innerText = rel;
+            document.getElementById('fileLanguage').innerText = '';
+            return;
+          }
+          currentEditorPath = d.path;
+          document.getElementById('editorPath').innerText = d.path;
+          document.getElementById('fileLanguage').innerText = getFileLanguage(d.path);
+          document.getElementById('fileEditor').value = d.content || '';
+        });
+    }
+
+    function saveEditor() {
+      if (!currentBotId || !currentEditorPath) return;
+      fetch(`/api/bots/${currentBotId}/file`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: currentEditorPath, content: document.getElementById('fileEditor').value })
+      }).then(r => r.json()).then(d => {
+        if (!d.ok) alert('Erreur save');
+      });
+    }
+
+    function downloadCurrentFile() {
+      if (!currentBotId || !currentEditorPath) return;
+      window.open(`/api/bots/${currentBotId}/download?path=${encodeURIComponent(currentEditorPath)}`, '_blank');
+    }
+
+    function deletePathPrompt(name) {
+      const rel = [currentFilesPath, name].filter(Boolean).join('/');
+      if (!confirm(`Supprimer: ${rel} ?`)) return;
+      fetch(`/api/bots/${currentBotId}/path?path=${encodeURIComponent(rel)}`, { method: 'DELETE' })
+        .then(() => loadFiles(currentFilesPath));
+    }
+
+    function renamePathPrompt(name) {
+      const from = [currentFilesPath, name].filter(Boolean).join('/');
+      const toName = prompt('Nouveau nom:', name);
+      if (!toName || toName === name) return;
+      const to = [currentFilesPath, toName].filter(Boolean).join('/');
+      fetch(`/api/bots/${currentBotId}/rename`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to })
+      }).then(() => loadFiles(currentFilesPath));
+    }
+
+    function createFolderPrompt() {
+      const name = prompt('Nom du dossier:');
+      if (!name) return;
+      const rel = [currentFilesPath, name].filter(Boolean).join('/');
+      fetch(`/api/bots/${currentBotId}/mkdir`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: rel })
+      }).then(() => loadFiles(currentFilesPath));
+    }
+
+    function createFilePrompt() {
+      const name = prompt('Nom du fichier (avec extension):');
+      if (!name) return;
+      if (!name.includes('.')) {
+        if (!confirm('Le fichier n\'a pas d\'extension. Continuer quand même?')) return;
+      }
+      const rel = [currentFilesPath, name].filter(Boolean).join('/');
+      fetch(`/api/bots/${currentBotId}/touch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: rel })
+      }).then(r => r.json())
+      .then(d => {
+        if (d.ok) {
+          showToast('success', 'Fichier créé', `Le fichier "${name}" a été créé avec succès`);
+          loadFiles(currentFilesPath);
+          // Ouvrir automatiquement le fichier créé
+          setTimeout(() => openFile(name), 200);
+        }
+      });
+    }
+
+    function uploadCurrentFile() {
+      if (!currentBotId) return;
+      const file = document.getElementById('uploadFile').files?.[0];
+      if (!file) return alert('Choisis un fichier');
+      const fd = new FormData();
+      fd.append('path', currentFilesPath || '');
+      fd.append('file', file);
+      fetch(`/api/bots/${currentBotId}/upload`, { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(d => {
+          if (!d.ok) return alert('Upload erreur');
+          document.getElementById('uploadFile').value = '';
+          loadFiles(currentFilesPath);
+        });
+    }
+
+    // Env UI
+    function envToText(envObj) {
+      const keys = Object.keys(envObj || {}).sort((a,b) => a.localeCompare(b));
+      return keys.map(k => `${k}=${envObj[k]}`).join('\n') + '\n';
+    }
+
+    function textToEnv(text) {
+      const out = {};
+      (text || '').split('\n').forEach(line => {
+        const l = line.trim();
+        if (!l || l.startsWith('#')) return;
+        const idx = l.indexOf('=');
+        if (idx <= 0) return;
+        const k = l.slice(0, idx).trim();
+        const v = l.slice(idx + 1).trim();
+        out[k] = v;
+      });
+      return out;
+    }
+
+    function loadEnv() {
+      if (!currentBotId) return;
+      fetch(`/api/bots/${currentBotId}/env`)
+        .then(r => r.json())
+        .then(d => {
+          if (!d.ok) return;
+          document.getElementById('envEditor').value = envToText(d.env || {});
+        });
+    }
+
+    function saveEnv() {
+      if (!currentBotId) return;
+      const env = textToEnv(document.getElementById('envEditor').value);
+      fetch(`/api/bots/${currentBotId}/env`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ env })
+      }).then(async r => {
+        const d = await r.json().catch(() => ({}));
+        if (!d.ok) alert('Erreur save env');
+      });
+    }
+
+    function runAction(action) {
+      if (!currentBotId) return;
+      fetch(`/api/bots/${currentBotId}/action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      }).then(async r => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) alert(d.error || 'Action error');
+      });
+    }
+
+    function downloadBackup() {
+      if (!currentBotId) return;
+      window.open(`/api/bots/${currentBotId}/backup`, '_blank');
+    }
+
+    function runAiGenerate() {
+      if (!currentBotId) return;
+      if (USER_ROLE !== 'admin') return alert('Admin only');
+      const instruction = (document.getElementById('aiPrompt')?.value || '').trim();
+      if (!instruction) return alert('Écris une instruction');
+      const status = document.getElementById('aiGenStatus');
+      if (status) status.innerText = 'Génération...';
+      fetch('/api/ai/generate_files', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bot_id: currentBotId, instruction })
+      }).then(async r => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) {
+          if (status) status.innerText = `Erreur: ${d.error || 'unknown'}`;
+          return;
+        }
+        if (status) status.innerText = `OK: ${d.written?.length || 0} fichiers`;
+        loadFiles(currentFilesPath);
+      });
+    }
+
+    socket.on('stats_update', () => loadStats());
+
+    (function init() {
+      initChart();
+      loadStats();
+      setInterval(loadStats, 5000);
+    })();
+  </script>
+</body>
+</html>

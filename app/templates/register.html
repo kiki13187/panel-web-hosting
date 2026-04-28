@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inscription — {{ org_name or 'Bot Panel' }}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9498719680598128"
+     crossorigin="anonymous"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    * { font-family: 'Inter', sans-serif; }
+    
+    /* Animated Background */
+    .animated-bg {
+      background: linear-gradient(-45deg, #1a1a2e, #16213e, #0f3460, #1a1a2e);
+      background-size: 400% 400%;
+      animation: gradientBG 15s ease infinite;
+    }
+    
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    
+    /* Floating Particles */
+    .particles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      z-index: 0;
+    }
+    
+    .particle {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: rgba(102, 126, 234, 0.5);
+      border-radius: 50%;
+      animation: float 20s infinite;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+    }
+    
+    /* Advanced Glassmorphism */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+    
+    /* Gradient Text */
+    .gradient-text {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    /* Button Styles */
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: left 0.5s;
+    }
+    
+    .btn-primary:hover::before {
+      left: 100%;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 15px 40px rgba(102, 126, 234, 0.5);
+    }
+    
+    .btn-primary:active {
+      transform: translateY(-1px);
+    }
+    
+    .btn-primary.loading {
+      pointer-events: none;
+      opacity: 0.8;
+    }
+    
+    .btn-primary.loading::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    
+    @keyframes spin {
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    
+    /* Input Styles */
+    .input-wrapper {
+      position: relative;
+      transition: all 0.3s ease;
+    }
+    
+    .input-wrapper::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      transition: all 0.3s ease;
+      transform: translateX(-50%);
+    }
+    
+    .input-wrapper:focus-within::after {
+      width: 100%;
+    }
+    
+    .input-field {
+      transition: all 0.3s ease;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    
+    .input-field:focus {
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+    }
+    
+    .input-field:focus + .input-icon {
+      color: #667eea;
+      transform: scale(1.1);
+    }
+    
+    .input-icon {
+      transition: all 0.3s ease;
+    }
+    
+    /* Animations */
+    .fade-in-up { animation: fadeInUp 0.8s ease-out; }
+    .fade-in-up-delay { animation: fadeInUp 0.8s ease-out 0.2s backwards; }
+    .fade-in-up-delay-2 { animation: fadeInUp 0.8s ease-out 0.4s backwards; }
+    .fade-in-up-delay-3 { animation: fadeInUp 0.8s ease-out 0.6s backwards; }
+    .fade-in-up-delay-4 { animation: fadeInUp 0.8s ease-out 0.8s backwards; }
+    
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .pulse-glow {
+      animation: pulseGlow 2s ease-in-out infinite;
+    }
+    
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.3); }
+      50% { box-shadow: 0 0 40px rgba(102, 126, 234, 0.6); }
+    }
+    
+    /* Hero Animation */
+    .hero-icon {
+      animation: heroFloat 3s ease-in-out infinite;
+    }
+    
+    @keyframes heroFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(5deg); }
+    }
+    
+    /* Error Shake */
+    .shake {
+      animation: shake 0.5s ease-in-out;
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+  </style>
+</head>
+<body class="animated-bg text-white min-h-screen flex items-center justify-center px-4 md:px-6 overflow-hidden relative">
+  <!-- Floating Particles -->
+  <div class="particles" id="particles"></div>
+  
+  <!-- Main Card -->
+  <div class="w-full max-w-md glass-card rounded-3xl shadow-2xl overflow-hidden fade-in-up relative z-10">
+    <!-- Hero Header -->
+    <div class="relative px-6 md:px-8 py-8 md:py-12 text-center">
+      <div class="absolute inset-0 bg-gradient-to-b from-purple-500/20 to-transparent"></div>
+      <div class="relative z-10">
+        {% if org_logo_url %}
+          <img src="{{ org_logo_url }}" alt="logo" class="w-16 h-16 md:w-20 md:h-20 rounded-2xl object-contain bg-white/10 p-3 shadow-2xl mx-auto hero-icon pulse-glow" />
+        {% else %}
+          <div class="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-2xl mx-auto hero-icon pulse-glow">
+            <i class="fas fa-robot text-3xl md:text-4xl"></i>
+          </div>
+        {% endif %}
+        <h1 class="text-2xl md:text-3xl font-bold mt-4 md:mt-6 gradient-text">{{ org_name or 'Bot Panel' }}</h1>
+        <p class="text-white/60 text-sm mt-2">Créer votre compte</p>
+      </div>
+    </div>
+
+    <div class="px-6 md:px-8 pb-6 md:pb-8">
+      {% if error %}
+        <div class="bg-red-500/20 border border-red-500/30 text-red-200 rounded-2xl px-4 py-3 mb-6 text-sm fade-in-up shake">
+          <i class="fas fa-exclamation-circle mr-2"></i>{{ error }}
+        </div>
+      {% endif %}
+
+      <form method="post" action="/register" class="space-y-5" id="registerForm">
+        <div class="fade-in-up-delay">
+          <label class="block text-white/70 text-sm mb-2 font-medium">Utilisateur</label>
+          <div class="input-wrapper">
+            <div class="relative">
+              <input name="username" required class="w-full bg-white/5 border border-white/10 rounded-xl pl-12 pr-4 py-4 focus:outline-none focus:border-purple-500/50 transition input-field text-white placeholder-white/30" placeholder="Choisissez un nom d'utilisateur" />
+              <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-white/40 input-icon"></i>
+            </div>
+          </div>
+        </div>
+        <div class="fade-in-up-delay">
+          <label class="block text-white/70 text-sm mb-2 font-medium">Email (optionnel)</label>
+          <div class="input-wrapper">
+            <div class="relative">
+              <input name="email" class="w-full bg-white/5 border border-white/10 rounded-xl pl-12 pr-4 py-4 focus:outline-none focus:border-purple-500/50 transition input-field text-white placeholder-white/30" placeholder="votre@email.com" />
+              <i class="fas fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-white/40 input-icon"></i>
+            </div>
+          </div>
+        </div>
+        <div class="fade-in-up-delay-2">
+          <label class="block text-white/70 text-sm mb-2 font-medium">Mot de passe</label>
+          <div class="input-wrapper">
+            <div class="relative">
+              <input type="password" name="password" required class="w-full bg-white/5 border border-white/10 rounded-xl pl-12 pr-4 py-4 focus:outline-none focus:border-purple-500/50 transition input-field text-white placeholder-white/30" placeholder="Choisissez un mot de passe" />
+              <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-white/40 input-icon"></i>
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary w-full py-4 rounded-xl font-bold text-lg fade-in-up-delay-3" id="submitBtn">
+          <span class="relative z-10"><i class="fas fa-user-plus mr-2"></i>S'inscrire</span>
+        </button>
+      </form>
+
+      <p class="text-white/50 text-sm mt-8 text-center fade-in-up-delay-4">
+        Déjà un compte ? <a class="text-purple-400 hover:text-purple-300 font-medium transition hover:underline" href="/login">Se connecter</a>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // Generate floating particles
+    function createParticles() {
+      const container = document.getElementById('particles');
+      const particleCount = 50;
+      
+      for (let i = 0; i < particleCount; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.animationDelay = Math.random() * 20 + 's';
+        particle.style.animationDuration = (Math.random() * 10 + 15) + 's';
+        particle.style.width = (Math.random() * 4 + 2) + 'px';
+        particle.style.height = particle.style.width;
+        particle.style.opacity = Math.random() * 0.5 + 0.2;
+        container.appendChild(particle);
+      }
+    }
+    
+    createParticles();
+    
+    // Form submission with loading state
+    const form = document.getElementById('registerForm');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    form.addEventListener('submit', function(e) {
+      submitBtn.classList.add('loading');
+      submitBtn.querySelector('span').style.opacity = '0';
+    });
+  </script>
+</body>
+</html>
+

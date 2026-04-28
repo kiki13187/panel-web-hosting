@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connexion — Bot Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9498719680598128"
+     crossorigin="anonymous"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+
+    /* Animated Background */
+    .animated-bg {
+      background: #0a0a1a;
+      position: relative;
+      overflow: hidden;
+    }
+    .animated-bg::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99,102,241,0.15), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 100%, rgba(168,85,247,0.1), transparent),
+        radial-gradient(ellipse 50% 50% at 0% 50%, rgba(59,130,246,0.08), transparent);
+      z-index: 0;
+    }
+
+    /* Floating Orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.4;
+      animation: orbFloat 20s ease-in-out infinite;
+      z-index: 0;
+    }
+    .orb-1 { width: 400px; height: 400px; background: rgba(99,102,241,0.3); top: -100px; left: -100px; animation-delay: 0s; }
+    .orb-2 { width: 300px; height: 300px; background: rgba(168,85,247,0.25); bottom: -50px; right: -50px; animation-delay: -7s; }
+    .orb-3 { width: 250px; height: 250px; background: rgba(236,72,153,0.2); top: 50%; left: 60%; animation-delay: -14s; }
+
+    @keyframes orbFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(30px, -30px) scale(1.05); }
+      66% { transform: translate(-20px, 20px) scale(0.95); }
+    }
+
+    /* Glassmorphism Card */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 
+        0 0 0 1px rgba(255,255,255,0.03),
+        0 24px 80px rgba(0, 0, 0, 0.5),
+        0 0 120px rgba(99,102,241,0.05);
+    }
+
+    /* Gradient Text */
+    .gradient-text {
+      background: linear-gradient(135deg, #818cf8, #a78bfa, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Input Group */
+    .input-group { position: relative; }
+    .input-group input {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .input-group input:focus {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(139, 92, 246, 0.5);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1), 0 0 20px rgba(139, 92, 246, 0.1);
+    }
+    .input-group .input-icon {
+      transition: all 0.3s ease;
+    }
+    .input-group input:focus ~ .input-icon {
+      color: #818cf8;
+    }
+    .input-group .toggle-password {
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .input-group .toggle-password:hover {
+      color: rgba(255,255,255,0.7);
+    }
+
+    /* Button */
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+      background-size: 200% 200%;
+      animation: gradientShift 3s ease infinite;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+      transform: translateX(-100%);
+      transition: transform 0.6s ease;
+    }
+    .btn-primary:hover::before { transform: translateX(100%); }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(99,102,241,0.4), 0 0 60px rgba(139,92,246,0.15);
+    }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary.loading {
+      pointer-events: none;
+      opacity: 0.85;
+    }
+    .btn-primary.loading .btn-text { opacity: 0; }
+    .btn-primary.loading .spinner { display: block; }
+    .spinner {
+      display: none;
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 22px; height: 22px;
+      border: 2.5px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Divider */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: rgba(255,255,255,0.25);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    /* Animations */
+    .fade-in-up { animation: fadeInUp 0.6s ease-out; }
+    .fade-in-up-d1 { animation: fadeInUp 0.6s ease-out 0.1s backwards; }
+    .fade-in-up-d2 { animation: fadeInUp 0.6s ease-out 0.2s backwards; }
+    .fade-in-up-d3 { animation: fadeInUp 0.6s ease-out 0.3s backwards; }
+    .fade-in-up-d4 { animation: fadeInUp 0.6s ease-out 0.4s backwards; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .shake { animation: shake 0.4s ease-in-out; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    /* Logo glow */
+    .logo-glow {
+      animation: logoGlow 3s ease-in-out infinite;
+    }
+    @keyframes logoGlow {
+      0%, 100% { box-shadow: 0 0 20px rgba(99,102,241,0.2), 0 0 60px rgba(99,102,241,0.05); }
+      50% { box-shadow: 0 0 30px rgba(99,102,241,0.35), 0 0 80px rgba(99,102,241,0.1); }
+    }
+
+    /* Checkbox custom */
+    .custom-checkbox {
+      appearance: none;
+      width: 16px; height: 16px;
+      border: 1.5px solid rgba(255,255,255,0.15);
+      border-radius: 4px;
+      background: rgba(255,255,255,0.04);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .custom-checkbox:checked {
+      background: #6366f1;
+      border-color: #6366f1;
+    }
+    .custom-checkbox:checked::after {
+      content: '✓';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .custom-checkbox:focus-visible {
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.3);
+    }
+  </style>
+</head>
+<body class="animated-bg text-white min-h-screen flex items-center justify-center px-4 overflow-hidden">
+  <!-- Background Orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <!-- Main Card -->
+  <div class="w-full max-w-[420px] glass-card rounded-2xl overflow-hidden fade-in-up relative z-10">
+    <!-- Header -->
+    <div class="px-8 pt-10 pb-6 text-center">
+      <div class="fade-in-up-d1">
+        {% if org_logo_url %}
+          <img src="{{ org_logo_url }}" alt="logo" class="w-14 h-14 rounded-xl object-contain bg-white/5 p-2.5 mx-auto logo-glow" />
+        {% else %}
+          <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mx-auto logo-glow">
+            <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714a2.25 2.25 0 0 0 .659 1.591L19 14.5M14.25 3.104c.251.023.501.05.75.082M19 14.5l-2.47 2.47a2.25 2.25 0 0 1-1.59.659H9.06a2.25 2.25 0 0 1-1.591-.659L5 14.5m14 0V17a2.25 2.25 0 0 1-2.25 2.25H7.25A2.25 2.25 0 0 1 5 17v-2.5"/>
+            </svg>
+          </div>
+        {% endif %}
+      </div>
+      <h1 class="text-2xl font-bold mt-5 gradient-text fade-in-up-d2">{{ org_name or 'Bot Panel' }}</h1>
+      <p class="text-white/40 text-sm mt-1.5 fade-in-up-d2">{{ org_tagline or 'Connectez-vous à votre espace' }}</p>
+    </div>
+
+    <!-- Form Section -->
+    <div class="px-8 pb-8">
+      {% if error %}
+        <div class="bg-red-500/10 border border-red-500/20 text-red-300 rounded-xl px-4 py-3 mb-5 text-sm flex items-center gap-2 fade-in-up shake">
+          <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+          <span>{{ error }}</span>
+        </div>
+      {% endif %}
+
+      <form method="post" action="/login" id="loginForm" class="space-y-4">
+        <!-- Username -->
+        <div class="input-group fade-in-up-d2">
+          <input name="username" required autocomplete="username"
+            class="w-full rounded-xl pl-11 pr-4 py-3.5 text-sm text-white placeholder-white/25 focus:outline-none"
+            placeholder="Nom d'utilisateur" />
+          <svg class="input-icon absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/25 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/>
+          </svg>
+        </div>
+
+        <!-- Password -->
+        <div class="input-group fade-in-up-d3">
+          <input type="password" name="password" required autocomplete="current-password" id="passwordInput"
+            class="w-full rounded-xl pl-11 pr-11 py-3.5 text-sm text-white placeholder-white/25 focus:outline-none"
+            placeholder="Mot de passe" />
+          <svg class="input-icon absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/25 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/>
+          </svg>
+          <button type="button" class="toggle-password absolute right-3.5 top-1/2 -translate-y-1/2 text-white/25" onclick="togglePassword()">
+            <svg id="eyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.264 7.736 7.24 4.5 12 4.5c4.738 0 8.713 3.228 9.963 8.178.07.26.07.543 0 .822-1.25 4.95-5.225 8.5-9.963 8.5-4.738 0-8.713-3.228-9.963-8.178Z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+            </svg>
+            <svg id="eyeOffIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Remember me -->
+        <div class="flex items-center justify-between fade-in-up-d3">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" name="remember" class="custom-checkbox" />
+            <span class="text-white/40 text-xs">Se souvenir de moi</span>
+          </label>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="btn-primary w-full py-3.5 rounded-xl font-semibold text-sm fade-in-up-d4" id="submitBtn">
+          <span class="btn-text relative z-10">Se connecter</span>
+          <div class="spinner"></div>
+        </button>
+      </form>
+
+      <!-- Register link -->
+      {% if allow_registration %}
+        <div class="divider mt-6 fade-in-up-d4">ou</div>
+        <a href="/register" class="mt-4 w-full py-3.5 rounded-xl font-semibold text-sm border border-white/10 text-white/60 hover:text-white hover:border-white/20 hover:bg-white/5 transition-all duration-300 flex items-center justify-center fade-in-up-d4">
+          Créer un compte
+        </a>
+      {% endif %}
+
+      <!-- Discord -->
+      <a href="https://discord.gg/gJwuAS4zch" target="_blank" rel="noopener noreferrer" class="mt-5 w-full py-3 rounded-xl font-medium text-xs border border-[#5865F2]/20 text-[#5865F2]/70 hover:text-[#5865F2] hover:border-[#5865F2]/40 hover:bg-[#5865F2]/5 transition-all duration-300 flex items-center justify-center gap-2 fade-in-up-d4">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 5.993-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        Rejoindre le Discord
+      </a>
+
+      <!-- Footer -->
+      <p class="text-white/20 text-[11px] mt-4 text-center fade-in-up-d4">
+        <svg class="w-3 h-3 inline -mt-0.5 mr-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg>
+        Connexion sécurisée avec chiffrement SSL
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // Toggle password visibility
+    function togglePassword() {
+      const input = document.getElementById('passwordInput');
+      const eye = document.getElementById('eyeIcon');
+      const eyeOff = document.getElementById('eyeOffIcon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        eye.classList.add('hidden');
+        eyeOff.classList.remove('hidden');
+      } else {
+        input.type = 'password';
+        eye.classList.remove('hidden');
+        eyeOff.classList.add('hidden');
+      }
+    }
+
+    // Form submission with loading state
+    const form = document.getElementById('loginForm');
+    const submitBtn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', function() {
+      submitBtn.classList.add('loading');
+    });
+  </script>
+</body>
+</html>

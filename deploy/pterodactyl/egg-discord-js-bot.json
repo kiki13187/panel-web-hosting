@@ -1,0 +1,42 @@
+{
+  "_comment": "Pterodactyl Egg - Discord.js bot (dotenv + DISCORD_TOKEN). Upload your bot files and set env vars.",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-04-27T00:00:00+00:00",
+  "name": "Discord.js Bot (dotenv)",
+  "author": "open-source",
+  "description": "Runs a Node.js Discord bot (discord.js) using DISCORD_TOKEN env var. Entrypoint index.js.",
+  "features": null,
+  "docker_images": {
+    "Node 20": "ghcr.io/pterodactyl/yolks:nodejs_20"
+  },
+  "file_denylist": [],
+  "startup": "node index.js",
+  "config": {
+    "files": "{}",
+    "startup": "{\n  \"done\": \"Bot connecte\",\n  \"userInteraction\": []\n}",
+    "logs": "{\n  \"custom\": false,\n  \"location\": \"logs/latest.log\"\n}",
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\nset -e\ncd /mnt/server\nif [ ! -f package.json ]; then\n  cat > package.json <<'EOF'\n{\n  \"name\": \"discord-bot\",\n  \"private\": true,\n  \"version\": \"1.0.0\",\n  \"dependencies\": {\n    \"discord.js\": \"^14.18.0\",\n    \"dotenv\": \"^16.4.5\"\n  }\n}\nEOF\nfi\nnpm install --omit=dev\nif [ ! -f index.js ]; then\n  cat > index.js <<'EOF'\nrequire('dotenv').config();\nconst { Client, GatewayIntentBits } = require('discord.js');\n\nconst client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] });\n\nclient.once('ready', () => console.log('Bot connecte'));\nclient.on('messageCreate', async (m) => { if (m.author.bot) return; if (m.content === '!ping') await m.reply('Pong'); });\n\nif (!process.env.DISCORD_TOKEN) { console.error('Missing DISCORD_TOKEN'); process.exit(1); }\nclient.login(process.env.DISCORD_TOKEN);\nEOF\nfi\nmkdir -p logs\n",
+      "container": "Node 20",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "Discord Token",
+      "description": "Your Discord bot token",
+      "env_variable": "DISCORD_TOKEN",
+      "default_value": "",
+      "user_viewable": false,
+      "user_editable": true,
+      "rules": "required|string"
+    }
+  ]
+}
+

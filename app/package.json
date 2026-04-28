@@ -1,0 +1,11 @@
+{
+  "name": "bot-panel",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pterodactyl-like bot panel (Discord bots via PM2)",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "discord.js": "^14.18.0",
+    "dotenv": "^16.4.5"
+  }
+}
